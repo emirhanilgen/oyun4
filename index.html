@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ping Pong Oyunu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        
+        .game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            transition: all 0.5s ease;
+        }
+        
+        .start-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+        
+        .start-content {
+            text-align: center;
+            color: white;
+            background: rgba(0, 255, 136, 0.1);
+            padding: 40px;
+            border-radius: 20px;
+            border: 2px solid #00ff88;
+            max-width: 500px;
+        }
+        
+        .start-btn {
+            background: linear-gradient(135deg, #00ff88 0%, #00cc6a 100%);
+            color: #000;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+        }
+        
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 255, 136, 0.3);
+        }
+        
+        .game-canvas {
+            border: 4px solid #00ff88;
+            border-radius: 10px;
+            background: #000;
+            box-shadow: 
+                0 0 50px rgba(0, 255, 136, 0.3),
+                inset 0 0 50px rgba(0, 255, 136, 0.1);
+            position: relative;
+        }
+        
+        .game-ui {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 40px;
+            align-items: center;
+            z-index: 10;
+        }
+        
+        .score {
+            color: #00ff88;
+            font-size: 3rem;
+            font-weight: bold;
+            text-shadow: 0 0 20px rgba(0, 255, 136, 0.8);
+            min-width: 60px;
+            text-align: center;
+        }
+        
+        .vs {
+            color: #fff;
+            font-size: 1.5rem;
+            font-weight: bold;
+            opacity: 0.7;
+        }
+        
+        .controls-panel {
+            position: absolute;
+            top: 50px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.95);
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #00ff88;
+            color: white;
+            width: 200px;
+            font-size: 12px;
+            z-index: 100;
+            display: none;
+        }
+        
+        .controls-panel.show {
+            display: block;
+        }
+        
+        .controls-toggle {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid #00ff88;
+            color: #00ff88;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            z-index: 50;
+            transition: all 0.3s ease;
+        }
+        
+        .controls-toggle:hover {
+            background: rgba(0, 255, 136, 0.2);
+            transform: scale(1.1);
+        }
+        
+        .control-btn {
+            background: linear-gradient(135deg, #00ff88 0%, #00cc6a 100%);
+            color: #000;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 2px;
+            font-size: 9px;
+            display: inline-block;
+        }
+        
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 255, 136, 0.3);
+        }
+        
+        .control-btn.active {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
+            color: white;
+        }
+        
+        .info-panel {
+            position: absolute;
+            bottom: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            color: white;
+            background: rgba(0, 0, 0, 0.95);
+            padding: 15px 30px;
+            border-radius: 15px;
+            border: 2px solid #00ff88;
+            z-index: 100;
+            display: none;
+            font-size: 12px;
+            max-width: 400px;
+        }
+        
+        .info-panel.show {
+            display: block;
+        }
+        
+        .info-toggle {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid #00ff88;
+            color: #00ff88;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            z-index: 50;
+            transition: all 0.3s ease;
+        }
+        
+        .info-toggle:hover {
+            background: rgba(0, 255, 136, 0.2);
+            transform: translateX(-50%) scale(1.1);
+        }
+        
+        .stats-panel {
+            position: absolute;
+            top: 50px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.95);
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #00ff88;
+            color: white;
+            width: 180px;
+            font-size: 11px;
+            z-index: 100;
+            display: none;
+        }
+        
+        .stats-panel.show {
+            display: block;
+        }
+        
+        .stats-toggle {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid #00ff88;
+            color: #00ff88;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            z-index: 50;
+            transition: all 0.3s ease;
+        }
+        
+        .stats-toggle:hover {
+            background: rgba(0, 255, 136, 0.2);
+            transform: scale(1.1);
+        }
+        
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+            font-size: 14px;
+        }
+        
+        .stat-value {
+            color: #00ff88;
+            font-weight: bold;
+        }
+        
+        .pause-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .pause-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .pause-content {
+            text-align: center;
+            color: white;
+            background: rgba(0, 255, 136, 0.1);
+            padding: 40px;
+            border-radius: 20px;
+            border: 2px solid #00ff88;
+        }
+        
+        .mobile-controls {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            display: none;
+            justify-content: space-between;
+            padding: 0 40px;
+        }
+        
+        .mobile-paddle {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .mobile-btn {
+            background: rgba(0, 255, 136, 0.8);
+            color: #000;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 18px;
+            cursor: pointer;
+            user-select: none;
+            touch-action: manipulation;
+        }
+        
+        .mobile-btn:active {
+            background: rgba(0, 255, 136, 1);
+            transform: scale(0.95);
+        }
+        
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #00ff88;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particle-fade 0.5s ease-out forwards;
+        }
+        
+        @keyframes particle-fade {
+            0% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(0);
+            }
+        }
+        
+        .screen-shake {
+            animation: shake 0.2s ease-in-out;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        
+        @media (max-width: 768px) {
+            .mobile-controls {
+                display: flex;
+            }
+            
+            .controls-panel,
+            .stats-panel,
+            .controls-toggle,
+            .stats-toggle,
+            .info-panel,
+            .info-toggle {
+                display: none;
+            }
+            
+            .game-canvas {
+                width: 95vw;
+                height: 60vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+
+        
+        <!-- Game Canvas -->
+        <canvas id="gameCanvas" class="game-canvas" width="800" height="400"></canvas>
+        
+        <!-- Game UI -->
+        <div class="game-ui">
+            <div id="leftScore" class="score">0</div>
+            <div class="vs">VS</div>
+            <div id="rightScore" class="score">0</div>
+        </div>
+        
+        <!-- Controls Toggle Button -->
+        <button id="controls-toggle" class="controls-toggle" title="Kontroller">⚙️</button>
+        
+        <!-- Controls Panel -->
+        <div id="controls-panel" class="controls-panel">
+            <div class="mb-3">
+                <div class="font-bold mb-2 text-sm">🎮 Oyun Modu:</div>
+                <button id="pvp-mode" class="control-btn active">👥 İki Kişilik</button>
+                <button id="ai-mode" class="control-btn">🤖 Bilgisayara Karşı</button>
+            </div>
+            
+            <div class="mb-3">
+                <div class="font-bold mb-2 text-sm">🎯 Zorluk Seviyesi:</div>
+                <button class="control-btn difficulty-btn active" data-level="1">😊 Çok Kolay</button>
+                <button class="control-btn difficulty-btn" data-level="2">🙂 Kolay</button>
+                <button class="control-btn difficulty-btn" data-level="3">😐 Orta</button>
+                <button class="control-btn difficulty-btn" data-level="4">😤 Zor</button>
+                <button class="control-btn difficulty-btn" data-level="5">😈 İmkansız</button>
+            </div>
+            
+            <div>
+                <button id="pause-btn" class="control-btn">⏸️ Duraklat</button>
+                <button id="reset-btn" class="control-btn">🔄 Yeniden Başlat</button>
+            </div>
+        </div>
+        
+        <!-- Stats Toggle Button -->
+        <button id="stats-toggle" class="stats-toggle" title="İstatistikler">📊</button>
+        
+        <!-- Stats Panel -->
+        <div id="stats-panel" class="stats-panel">
+            <h3 class="text-sm font-bold mb-2 text-center">📊 İstatistikler</h3>
+            <div class="stat-item">
+                <span>Top Hızı:</span>
+                <span id="ball-speed" class="stat-value">5</span>
+            </div>
+            <div class="stat-item">
+                <span>En Uzun Ralli:</span>
+                <span id="longest-rally" class="stat-value">0</span>
+            </div>
+            <div class="stat-item">
+                <span>Toplam Vuruş:</span>
+                <span id="total-hits" class="stat-value">0</span>
+            </div>
+            <div class="stat-item">
+                <span>Oyun Süresi:</span>
+                <span id="game-time" class="stat-value">00:00</span>
+            </div>
+            <div class="stat-item">
+                <span>Kazanma Oranı:</span>
+                <span id="win-rate" class="stat-value">0%</span>
+            </div>
+        </div>
+        
+        <!-- Info Toggle Button -->
+        <button id="info-toggle" class="info-toggle" title="Oyun Bilgileri">ℹ️</button>
+        
+        <!-- Game Info Panel -->
+        <div id="info-panel" class="info-panel">
+            <div class="text-sm">
+                <strong>Kontroller:</strong> Sol Oyuncu (W/S) | Sağ Oyuncu (↑/↓) | Duraklat (Boşluk)
+            </div>
+            <div class="text-xs mt-1 opacity-75">
+                İlk 5 sayıya ulaşan kazanır! Top her vuruşta hızlanır.
+            </div>
+        </div>
+        
+        <!-- Mobile Controls -->
+        <div class="mobile-controls">
+            <div class="mobile-paddle">
+                <button class="mobile-btn" data-player="left" data-direction="up">↑</button>
+                <button class="mobile-btn" data-player="left" data-direction="down">↓</button>
+            </div>
+            <div class="mobile-paddle">
+                <button class="mobile-btn" data-player="right" data-direction="up">↑</button>
+                <button class="mobile-btn" data-player="right" data-direction="down">↓</button>
+            </div>
+        </div>
+        
+        <!-- Pause Overlay -->
+        <div id="pause-overlay" class="pause-overlay">
+            <div class="pause-content">
+                <h2 class="text-3xl font-bold mb-4">⏸️ Oyun Duraklatıldı</h2>
+                <p class="text-lg mb-6">Devam etmek için Boşluk tuşuna basın</p>
+                <button id="resume-btn" class="control-btn">▶️ Devam Et</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class PingPongGame {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                
+                // Game state
+                this.gameMode = 'pvp'; // 'pvp' or 'ai'
+                this.difficulty = 1; // 1-5
+                this.isPaused = false;
+                this.gameRunning = true;
+                this.gameStarted = true;
+                this.gameStartTime = Date.now();
+                
+                // Game objects
+                this.ball = {
+                    x: this.canvas.width / 2,
+                    y: this.canvas.height / 2,
+                    dx: 5,
+                    dy: 3,
+                    radius: 8,
+                    speed: 5,
+                    maxSpeed: 15,
+                    trail: []
+                };
+                
+                this.leftPaddle = {
+                    x: 20,
+                    y: this.canvas.height / 2 - 50,
+                    width: 15,
+                    height: 100,
+                    speed: 8,
+                    dy: 0
+                };
+                
+                this.rightPaddle = {
+                    x: this.canvas.width - 35,
+                    y: this.canvas.height / 2 - 50,
+                    width: 15,
+                    height: 100,
+                    speed: 8,
+                    dy: 0
+                };
+                
+                // Game stats
+                this.score = { left: 0, right: 0 };
+                this.stats = {
+                    longestRally: 0,
+                    currentRally: 0,
+                    totalHits: 0,
+                    gamesPlayed: 0,
+                    gamesWon: 0
+                };
+                
+                // Input handling
+                this.keys = {};
+                this.particles = [];
+                
+                this.initializeGame();
+                this.setupEventListeners();
+                this.gameLoop();
+            }
+            
+            initializeGame() {
+                this.resetBall();
+                this.updateDisplay();
+                this.gameStartTime = Date.now();
+            }
+            
+            resetBall() {
+                this.ball.x = this.canvas.width / 2;
+                this.ball.y = this.canvas.height / 2;
+                this.ball.dx = (Math.random() > 0.5 ? 1 : -1) * this.ball.speed;
+                this.ball.dy = (Math.random() - 0.5) * this.ball.speed;
+                this.ball.trail = [];
+                this.stats.currentRally = 0;
+            }
+            
+            setupEventListeners() {
+                // Keyboard controls
+                document.addEventListener('keydown', (e) => {
+                    this.keys[e.key.toLowerCase()] = true;
+                    
+                    if (e.code === 'Space') {
+                        e.preventDefault();
+                        this.togglePause();
+                    }
+                });
+                
+                document.addEventListener('keyup', (e) => {
+                    this.keys[e.key.toLowerCase()] = false;
+                });
+                
+                // Mobile controls
+                document.querySelectorAll('.mobile-btn').forEach(btn => {
+                    btn.addEventListener('touchstart', (e) => {
+                        e.preventDefault();
+                        const player = btn.dataset.player;
+                        const direction = btn.dataset.direction;
+                        this.handleMobileInput(player, direction, true);
+                    });
+                    
+                    btn.addEventListener('touchend', (e) => {
+                        e.preventDefault();
+                        const player = btn.dataset.player;
+                        const direction = btn.dataset.direction;
+                        this.handleMobileInput(player, direction, false);
+                    });
+                });
+                
+                // Toggle buttons
+                document.getElementById('controls-toggle').addEventListener('click', () => {
+                    const panel = document.getElementById('controls-panel');
+                    panel.classList.toggle('show');
+                });
+                
+                document.getElementById('stats-toggle').addEventListener('click', () => {
+                    const panel = document.getElementById('stats-panel');
+                    panel.classList.toggle('show');
+                });
+                
+                document.getElementById('info-toggle').addEventListener('click', () => {
+                    const panel = document.getElementById('info-panel');
+                    panel.classList.toggle('show');
+                });
+                
+                // Close panels when clicking outside
+                document.addEventListener('click', (e) => {
+                    const controlsPanel = document.getElementById('controls-panel');
+                    const controlsToggle = document.getElementById('controls-toggle');
+                    const statsPanel = document.getElementById('stats-panel');
+                    const statsToggle = document.getElementById('stats-toggle');
+                    const infoPanel = document.getElementById('info-panel');
+                    const infoToggle = document.getElementById('info-toggle');
+                    
+                    if (!controlsPanel.contains(e.target) && !controlsToggle.contains(e.target)) {
+                        controlsPanel.classList.remove('show');
+                    }
+                    
+                    if (!statsPanel.contains(e.target) && !statsToggle.contains(e.target)) {
+                        statsPanel.classList.remove('show');
+                    }
+                    
+                    if (!infoPanel.contains(e.target) && !infoToggle.contains(e.target)) {
+                        infoPanel.classList.remove('show');
+                    }
+                });
+                
+                // UI controls
+                document.getElementById('pvp-mode').addEventListener('click', () => {
+                    this.setGameMode('pvp');
+                });
+                
+                document.getElementById('ai-mode').addEventListener('click', () => {
+                    this.setGameMode('ai');
+                });
+                
+                document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        this.setDifficulty(parseInt(btn.dataset.level));
+                        document.querySelectorAll('.difficulty-btn').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                    });
+                });
+                
+                document.getElementById('pause-btn').addEventListener('click', () => {
+                    this.togglePause();
+                });
+                
+                document.getElementById('resume-btn').addEventListener('click', () => {
+                    this.togglePause();
+                });
+                
+                document.getElementById('reset-btn').addEventListener('click', () => {
+                    this.resetGame();
+                });
+                
+                // Prevent context menu on mobile
+                this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+            }
+            
+            handleMobileInput(player, direction, isPressed) {
+                const paddle = player === 'left' ? this.leftPaddle : this.rightPaddle;
+                const speed = paddle.speed;
+                
+                if (isPressed) {
+                    paddle.dy = direction === 'up' ? -speed : speed;
+                } else {
+                    paddle.dy = 0;
+                }
+            }
+            
+            setGameMode(mode) {
+                this.gameMode = mode;
+                document.getElementById('pvp-mode').classList.toggle('active', mode === 'pvp');
+                document.getElementById('ai-mode').classList.toggle('active', mode === 'ai');
+                if (this.gameStarted) {
+                    this.resetGame();
+                }
+            }
+            
+            setDifficulty(level) {
+                this.difficulty = level;
+                this.ball.speed = 4 + level;
+                this.ball.maxSpeed = 12 + level * 2;
+                this.rightPaddle.speed = 6 + level;
+            }
+            
+            togglePause() {
+                this.isPaused = !this.isPaused;
+                const overlay = document.getElementById('pause-overlay');
+                overlay.classList.toggle('show', this.isPaused);
+            }
+            
+            resetGame() {
+                this.score = { left: 0, right: 0 };
+                this.stats.currentRally = 0;
+                this.resetBall();
+                this.leftPaddle.y = this.canvas.height / 2 - 50;
+                this.rightPaddle.y = this.canvas.height / 2 - 50;
+                this.particles = [];
+                this.gameStartTime = Date.now();
+                this.updateDisplay();
+            }
+            
+            update() {
+                if (this.isPaused || !this.gameRunning) return;
+                
+                this.updatePaddles();
+                this.updateBall();
+                this.updateAI();
+                this.updateParticles();
+                this.updateStats();
+            }
+            
+            updatePaddles() {
+                // Left paddle (Player 1)
+                if (this.keys['w'] || this.leftPaddle.dy < 0) {
+                    this.leftPaddle.y -= this.leftPaddle.speed;
+                }
+                if (this.keys['s'] || this.leftPaddle.dy > 0) {
+                    this.leftPaddle.y += this.leftPaddle.speed;
+                }
+                
+                // Right paddle (Player 2 or AI)
+                if (this.gameMode === 'pvp') {
+                    if (this.keys['arrowup'] || this.rightPaddle.dy < 0) {
+                        this.rightPaddle.y -= this.rightPaddle.speed;
+                    }
+                    if (this.keys['arrowdown'] || this.rightPaddle.dy > 0) {
+                        this.rightPaddle.y += this.rightPaddle.speed;
+                    }
+                }
+                
+                // Keep paddles within bounds
+                this.leftPaddle.y = Math.max(0, Math.min(this.canvas.height - this.leftPaddle.height, this.leftPaddle.y));
+                this.rightPaddle.y = Math.max(0, Math.min(this.canvas.height - this.rightPaddle.height, this.rightPaddle.y));
+            }
+            
+            updateBall() {
+                // Add to trail
+                this.ball.trail.push({ x: this.ball.x, y: this.ball.y });
+                if (this.ball.trail.length > 10) {
+                    this.ball.trail.shift();
+                }
+                
+                // Move ball
+                this.ball.x += this.ball.dx;
+                this.ball.y += this.ball.dy;
+                
+                // Top and bottom collision
+                if (this.ball.y <= this.ball.radius || this.ball.y >= this.canvas.height - this.ball.radius) {
+                    this.ball.dy = -this.ball.dy;
+                    this.createParticles(this.ball.x, this.ball.y, '#00ff88');
+                    this.playSound('wall');
+                }
+                
+                // Paddle collisions
+                this.checkPaddleCollision();
+                
+                // Score detection
+                if (this.ball.x < 0) {
+                    this.score.right++;
+                    this.resetBall();
+                    this.createScreenShake();
+                    this.playSound('score');
+                    this.checkGameEnd();
+                } else if (this.ball.x > this.canvas.width) {
+                    this.score.left++;
+                    this.resetBall();
+                    this.createScreenShake();
+                    this.playSound('score');
+                    this.checkGameEnd();
+                }
+            }
+            
+            checkPaddleCollision() {
+                // Left paddle collision
+                if (this.ball.x - this.ball.radius <= this.leftPaddle.x + this.leftPaddle.width &&
+                    this.ball.x + this.ball.radius >= this.leftPaddle.x &&
+                    this.ball.y >= this.leftPaddle.y &&
+                    this.ball.y <= this.leftPaddle.y + this.leftPaddle.height &&
+                    this.ball.dx < 0) {
+                    
+                    this.handlePaddleHit(this.leftPaddle, 'left');
+                }
+                
+                // Right paddle collision
+                if (this.ball.x + this.ball.radius >= this.rightPaddle.x &&
+                    this.ball.x - this.ball.radius <= this.rightPaddle.x + this.rightPaddle.width &&
+                    this.ball.y >= this.rightPaddle.y &&
+                    this.ball.y <= this.rightPaddle.y + this.rightPaddle.height &&
+                    this.ball.dx > 0) {
+                    
+                    this.handlePaddleHit(this.rightPaddle, 'right');
+                }
+            }
+            
+            handlePaddleHit(paddle, side) {
+                // Calculate hit position (0 = top, 1 = bottom)
+                const hitPos = (this.ball.y - paddle.y) / paddle.height;
+                
+                // Reverse horizontal direction
+                this.ball.dx = -this.ball.dx;
+                
+                // Adjust vertical direction based on hit position
+                const maxAngle = Math.PI / 3; // 60 degrees
+                const angle = (hitPos - 0.5) * maxAngle;
+                
+                // Increase speed slightly
+                const currentSpeed = Math.sqrt(this.ball.dx * this.ball.dx + this.ball.dy * this.ball.dy);
+                const newSpeed = Math.min(currentSpeed * 1.05, this.ball.maxSpeed);
+                
+                this.ball.dx = (side === 'left' ? 1 : -1) * newSpeed * Math.cos(angle);
+                this.ball.dy = newSpeed * Math.sin(angle);
+                
+                // Create particles and effects
+                this.createParticles(this.ball.x, this.ball.y, '#ff6b6b');
+                this.playSound('paddle');
+                
+                // Update stats
+                this.stats.currentRally++;
+                this.stats.totalHits++;
+                if (this.stats.currentRally > this.stats.longestRally) {
+                    this.stats.longestRally = this.stats.currentRally;
+                }
+            }
+            
+            updateAI() {
+                if (this.gameMode !== 'ai') return;
+                
+                const paddle = this.rightPaddle;
+                const ballCenterY = this.ball.y;
+                const paddleCenterY = paddle.y + paddle.height / 2;
+                
+                // AI difficulty adjustments
+                let reactionSpeed = this.difficulty * 0.8;
+                let prediction = 0;
+                
+                // Higher difficulty = better prediction
+                if (this.difficulty >= 3) {
+                    prediction = this.ball.dy * (this.difficulty - 2) * 10;
+                }
+                
+                // Add some randomness for lower difficulties
+                if (this.difficulty < 3) {
+                    reactionSpeed *= (0.5 + Math.random() * 0.5);
+                }
+                
+                const targetY = ballCenterY + prediction;
+                const diff = targetY - paddleCenterY;
+                
+                if (Math.abs(diff) > 10) {
+                    if (diff > 0) {
+                        paddle.y += Math.min(paddle.speed * reactionSpeed, diff);
+                    } else {
+                        paddle.y += Math.max(-paddle.speed * reactionSpeed, diff);
+                    }
+                }
+            }
+            
+            updateParticles() {
+                this.particles = this.particles.filter(particle => {
+                    particle.x += particle.dx;
+                    particle.y += particle.dy;
+                    particle.life--;
+                    return particle.life > 0;
+                });
+            }
+            
+            updateStats() {
+                
+                const gameTime = Math.floor((Date.now() - this.gameStartTime) / 1000);
+                const minutes = Math.floor(gameTime / 60);
+                const seconds = gameTime % 60;
+                
+                document.getElementById('ball-speed').textContent = Math.floor(Math.sqrt(this.ball.dx * this.ball.dx + this.ball.dy * this.ball.dy));
+                document.getElementById('longest-rally').textContent = this.stats.longestRally;
+                document.getElementById('total-hits').textContent = this.stats.totalHits;
+                document.getElementById('game-time').textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                
+                const winRate = this.stats.gamesPlayed > 0 ? Math.round((this.stats.gamesWon / this.stats.gamesPlayed) * 100) : 0;
+                document.getElementById('win-rate').textContent = `${winRate}%`;
+            }
+            
+            createParticles(x, y, color) {
+                for (let i = 0; i < 8; i++) {
+                    this.particles.push({
+                        x: x,
+                        y: y,
+                        dx: (Math.random() - 0.5) * 10,
+                        dy: (Math.random() - 0.5) * 10,
+                        color: color,
+                        life: 20
+                    });
+                }
+            }
+            
+            createScreenShake() {
+                document.querySelector('.game-container').classList.add('screen-shake');
+                setTimeout(() => {
+                    document.querySelector('.game-container').classList.remove('screen-shake');
+                }, 200);
+            }
+            
+            playSound(type) {
+                // Simulated sound effects with visual feedback
+                const canvas = this.canvas;
+                switch (type) {
+                    case 'paddle':
+                        canvas.style.filter = 'brightness(1.2)';
+                        setTimeout(() => canvas.style.filter = 'brightness(1)', 100);
+                        break;
+                    case 'wall':
+                        canvas.style.filter = 'hue-rotate(30deg)';
+                        setTimeout(() => canvas.style.filter = 'hue-rotate(0deg)', 100);
+                        break;
+                    case 'score':
+                        canvas.style.filter = 'saturate(2)';
+                        setTimeout(() => canvas.style.filter = 'saturate(1)', 300);
+                        break;
+                }
+            }
+            
+            checkGameEnd() {
+                if (this.score.left >= 5 || this.score.right >= 5) {
+                    this.stats.gamesPlayed++;
+                    if ((this.gameMode === 'pvp') || (this.gameMode === 'ai' && this.score.left >= 5)) {
+                        this.stats.gamesWon++;
+                    }
+                    
+                    setTimeout(() => {
+                        const winner = this.score.left >= 5 ? 'Sol Oyuncu' : 'Sağ Oyuncu';
+                        if (this.gameMode === 'ai') {
+                            const winner = this.score.left >= 5 ? 'Siz' : 'Bilgisayar';
+                            alert(`🎉 ${winner} kazandı! Yeni oyun başlatılıyor...`);
+                        } else {
+                            alert(`🎉 ${winner} kazandı! Yeni oyun başlatılıyor...`);
+                        }
+                        this.resetGame();
+                    }, 100);
+                }
+                
+                this.updateDisplay();
+            }
+            
+            updateDisplay() {
+                document.getElementById('leftScore').textContent = this.score.left;
+                document.getElementById('rightScore').textContent = this.score.right;
+            }
+            
+            render() {
+                // Clear canvas
+                this.ctx.fillStyle = '#000';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                // Draw center line
+                this.ctx.strokeStyle = '#00ff88';
+                this.ctx.lineWidth = 2;
+                this.ctx.setLineDash([10, 10]);
+                this.ctx.beginPath();
+                this.ctx.moveTo(this.canvas.width / 2, 0);
+                this.ctx.lineTo(this.canvas.width / 2, this.canvas.height);
+                this.ctx.stroke();
+                this.ctx.setLineDash([]);
+                
+                // Draw paddles
+                this.drawPaddle(this.leftPaddle);
+                this.drawPaddle(this.rightPaddle);
+                
+                // Draw ball trail
+                this.drawBallTrail();
+                
+                // Draw ball
+                this.drawBall();
+                
+                // Draw particles
+                this.drawParticles();
+            }
+            
+            drawPaddle(paddle) {
+                // Paddle glow effect
+                this.ctx.shadowColor = '#00ff88';
+                this.ctx.shadowBlur = 10;
+                
+                // Gradient fill
+                const gradient = this.ctx.createLinearGradient(paddle.x, paddle.y, paddle.x + paddle.width, paddle.y + paddle.height);
+                gradient.addColorStop(0, '#00ff88');
+                gradient.addColorStop(0.5, '#00cc6a');
+                gradient.addColorStop(1, '#00aa55');
+                
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(paddle.x, paddle.y, paddle.width, paddle.height);
+                
+                // Reset shadow
+                this.ctx.shadowBlur = 0;
+            }
+            
+            drawBall() {
+                // Ball glow effect
+                this.ctx.shadowColor = '#ff6b6b';
+                this.ctx.shadowBlur = 15;
+                
+                // Ball gradient
+                const gradient = this.ctx.createRadialGradient(
+                    this.ball.x - 2, this.ball.y - 2, 0,
+                    this.ball.x, this.ball.y, this.ball.radius
+                );
+                gradient.addColorStop(0, '#ffffff');
+                gradient.addColorStop(0.3, '#ff6b6b');
+                gradient.addColorStop(1, '#ee5a52');
+                
+                this.ctx.fillStyle = gradient;
+                this.ctx.beginPath();
+                this.ctx.arc(this.ball.x, this.ball.y, this.ball.radius, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                // Reset shadow
+                this.ctx.shadowBlur = 0;
+            }
+            
+            drawBallTrail() {
+                this.ball.trail.forEach((point, index) => {
+                    const alpha = index / this.ball.trail.length * 0.5;
+                    const radius = (index / this.ball.trail.length) * this.ball.radius * 0.5;
+                    
+                    this.ctx.fillStyle = `rgba(255, 107, 107, ${alpha})`;
+                    this.ctx.beginPath();
+                    this.ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
+                    this.ctx.fill();
+                });
+            }
+            
+            drawParticles() {
+                this.particles.forEach(particle => {
+                    const alpha = particle.life / 20;
+                    this.ctx.fillStyle = particle.color.replace(')', `, ${alpha})`).replace('rgb', 'rgba');
+                    this.ctx.fillRect(particle.x, particle.y, 2, 2);
+                });
+            }
+            
+            gameLoop() {
+                this.update();
+                this.render();
+                requestAnimationFrame(() => this.gameLoop());
+            }
+        }
+        
+        // Initialize game when page loads
+        window.addEventListener('load', () => {
+            new PingPongGame();
+        });
+        
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            const canvas = document.getElementById('gameCanvas');
+            
+            if (window.innerWidth < 768) {
+                canvas.width = Math.min(window.innerWidth * 0.95, 600);
+                canvas.height = Math.min(window.innerHeight * 0.6, 300);
+            } else {
+                canvas.width = 800;
+                canvas.height = 400;
+            }
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'979c3178b149e34a',t:'MTc1Njk3NTM0NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
